@@ -177,7 +177,7 @@ class _StubFinder(importlib.abc.MetaPathFinder):
 
 class _DynamoStubFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
-        if fullname == "torch._dynamo" or fullname.startswith("torch._dynamo."):
+        if fullname in ("transformers.integrations.deepgemm", "transformers.integrations.finegrained_fp8"):
             return importlib.machinery.ModuleSpec(
                 fullname, _StubLoader(), is_package=True
             )
