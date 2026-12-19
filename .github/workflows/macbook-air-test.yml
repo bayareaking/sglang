@@ -1,0 +1,36 @@
+name: macbook-air-test
+
+on:
+  push:
+    branches: [ci/macbook-air]
+
+permissions:
+  contents: read
+
+jobs:
+  radix-fifo-test:
+    runs-on: [self-hosted, macOS, ARM64, macbook-air]
+    timeout-minutes: 30
+    steps:
+      - name: Show machine
+        run: |
+          uname -a
+          sysctl -n machdep.cpu.brand_string
+          python3 --version
+      - name: Checkout fix branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/radix-split-creation-time
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install minimal deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch msgspec pytest
+      - name: Run FIFO split regression test
+        env:
+          PYTHONPATH: python
+        run: |
+          python -m pytest test/registered/unit/mem_cache/test_radix_cache_unit.py -k fifo_eviction_after_split -xvs
