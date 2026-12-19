@@ -88,6 +88,14 @@ class _Dummy:
 
 
 class _DummyMeta(type):
+    def __get_pydantic_core_schema__(cls, source_type, handler):
+        from pydantic_core import core_schema
+
+        return core_schema.any_schema()
+
+    def __get_pydantic_json_schema__(cls, core_schema_, handler):
+        return {}
+
     def __call__(cls, *args, **kwargs):
         # Used as a decorator: return the wrapped callable unchanged.
         if len(args) == 1 and callable(args[0]) and not kwargs:
@@ -128,19 +136,13 @@ class _StubLoader(importlib.abc.Loader):
         pass
 
 
-_NEVER_STUB = {"sglang", "test", "torch", "pytest", "msgspec", "_pytest"}
-
-
 class _StubFinder(importlib.abc.MetaPathFinder):
-    # Appended last in sys.meta_path, so this only sees imports that no real
-    # finder could satisfy: stub any missing third-party top-level package.
     def find_spec(self, fullname, path=None, target=None):
-        top = fullname.split(".")[0]
-        if top in _NEVER_STUB or top in sys.stdlib_module_names:
-            return None
-        return importlib.machinery.ModuleSpec(
-            fullname, _StubLoader(), is_package=True
-        )
+        if fullname.split(".")[0] in _STUB_TOP_LEVELS:
+            return importlib.machinery.ModuleSpec(
+                fullname, _StubLoader(), is_package=True
+            )
+        return None
 
 
 def _install():
@@ -151,8 +153,10 @@ def _install():
                 missing.add(name)
         except (ImportError, ValueError):
             missing.add(name)
-    # Append, not prepend: real installed packages always win.
-    sys.meta_path.append(_StubFinder())
+    if missing:
+        _STUB_TOP_LEVELS.intersection_update(missing)
+        # Append, not prepend: real installed packages always win.
+        sys.meta_path.append(_StubFinder())
 
 
 _install()
