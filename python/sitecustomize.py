@@ -53,7 +53,6 @@ _STUB_TOP_LEVELS = {
     "referencing",
     "safetensors",
     "soundfile",
-    "tabulate",
     "tiktoken",
     "timm",
     "tokenizers",
@@ -129,6 +128,7 @@ class _StubLoader(importlib.abc.Loader):
     def create_module(self, spec):
         module = _StubModule(spec.name)
         module.__path__ = []  # mark as package so submodule imports work
+        module.__version__ = "0.27.0"
         if spec.name == "meteorjson":
             module.loads = lambda data, *a, **k: json.loads(
                 data.decode() if isinstance(data, (bytes, bytearray)) else data
