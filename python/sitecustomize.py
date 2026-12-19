@@ -175,6 +175,15 @@ class _StubFinder(importlib.abc.MetaPathFinder):
         return None
 
 
+class _DynamoStubFinder(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "torch._dynamo" or fullname.startswith("torch._dynamo."):
+            return importlib.machinery.ModuleSpec(
+                fullname, _StubLoader(), is_package=True
+            )
+        return None
+
+
 def _install():
     missing = set()
     for name in _STUB_TOP_LEVELS:
