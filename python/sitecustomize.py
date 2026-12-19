@@ -58,20 +58,6 @@ _STUB_TOP_LEVELS = {
     "zmq",
     "redis",
     "etcd3",
-    "nixl",
-    "mooncake",
-    "vllm",
-    "marlin",
-    "bitsandbytes",
-    "gptqmodel",
-    "awq",
-    "kernels",
-    "numba",
-    "tilelang",
-    "deep_gemm",
-    "sgl_kernel",
-    "flashinfer",
-    "triton",
     "tvm_ffi",
     "jsonschema_specifications",
     "attrs",
@@ -168,7 +154,7 @@ class _StubLoader(importlib.abc.Loader):
 
 class _StubFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
-        if fullname.split(".")[0] in _STUB_TOP_LEVELS or fullname.startswith("torch._dynamo"):
+        if fullname.split(".")[0] in _STUB_TOP_LEVELS:
             return importlib.machinery.ModuleSpec(
                 fullname, _StubLoader(), is_package=True
             )
