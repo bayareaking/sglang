@@ -168,7 +168,7 @@ class _StubLoader(importlib.abc.Loader):
 
 class _StubFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
-        if fullname.split(".")[0] in _STUB_TOP_LEVELS:
+        if fullname.split(".")[0] in _STUB_TOP_LEVELS or fullname.startswith("torch._dynamo"):
             return importlib.machinery.ModuleSpec(
                 fullname, _StubLoader(), is_package=True
             )
