@@ -128,13 +128,19 @@ class _StubLoader(importlib.abc.Loader):
         pass
 
 
+_NEVER_STUB = {"sglang", "test", "torch", "pytest", "msgspec", "_pytest"}
+
+
 class _StubFinder(importlib.abc.MetaPathFinder):
+    # Appended last in sys.meta_path, so this only sees imports that no real
+    # finder could satisfy: stub any missing third-party top-level package.
     def find_spec(self, fullname, path=None, target=None):
-        if fullname.split(".")[0] in _STUB_TOP_LEVELS:
-            return importlib.machinery.ModuleSpec(
-                fullname, _StubLoader(), is_package=True
-            )
-        return None
+        top = fullname.split(".")[0]
+        if top in _NEVER_STUB or top in sys.stdlib_module_names:
+            return None
+        return importlib.machinery.ModuleSpec(
+            fullname, _StubLoader(), is_package=True
+        )
 
 
 def _install():
@@ -145,10 +151,8 @@ def _install():
                 missing.add(name)
         except (ImportError, ValueError):
             missing.add(name)
-    if missing:
-        _STUB_TOP_LEVELS.intersection_update(missing)
-        # Append, not prepend: real installed packages always win.
-        sys.meta_path.append(_StubFinder())
+    # Append, not prepend: real installed packages always win.
+    sys.meta_path.append(_StubFinder())
 
 
 _install()
