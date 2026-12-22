@@ -65,9 +65,9 @@ def load_items(args):
                 items.append((Image.open(os.path.join(args.data_dir, f)), caption))
         return items
     from datasets import load_dataset
-    ds = load_dataset("lambdalabs/pokemon-blip-captions", split="train")
-    items = [(ds[i]["image"], ds[i]["text"]) for i in range(min(32, len(ds)))]
-    print(f"loaded {len(items)} pokemon-blip-captions examples")
+    ds = load_dataset("diffusers/dog-example", split="train")
+    items = [(ds[i]["image"], "a photo of sks dog") for i in range(len(ds))]
+    print(f"loaded {len(items)} dog-example images")
     return items
 
 
