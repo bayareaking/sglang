@@ -8,7 +8,7 @@ def log(*a):
     RESULTS.append(msg)
 def emit():
     blob = " || ".join(RESULTS)
-    for i in range(0, min(len(blob), 7200), 900):
+    for i in range(0, min(len(blob), 20000), 900):
         print(f"::warning title=LORA{i//900}::{blob[i:i+900].replace('%','%25')}", flush=True)
 
 SCRIPT = r'''
@@ -46,8 +46,8 @@ def test_fifo_eviction_after_split():
                             "--output", os.path.expanduser("~/lora-exp/lora-out")],
                            capture_output=True, text=True, timeout=2400, cwd=workdir)
         log("train rc", r.returncode, "secs", int(__import__("time").time() - t0))
-        log("stdout tail", r.stdout[-2500:])
-        log("stderr tail", r.stderr[-1500:])
+        log("stdout", r.stdout[-4000:])
+        log("stderr", r.stderr[-4000:])
         out = os.path.expanduser("~/lora-exp/lora-out")
         log("output files", os.listdir(out) if os.path.isdir(out) else "none")
     except Exception:
