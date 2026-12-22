@@ -14,12 +14,16 @@ import sys
 import time
 import traceback
 
-MODEL = "mlx-community/Qwen3-4B-4bit"
+MODELS = ["mlx-community/Qwen3-4B-4bit", "mlx-community/DeepSeek-R1-Distill-Qwen-7B-4bit"]
+MODEL = MODELS[0]
 PROMPT = "Explain how a radix tree cache helps LLM serving, in detail."
 
 
 def log(*a):
-    print("[MLXPROF]", *a, flush=True)
+    msg = " ".join(str(x) for x in a)
+    print("[MLXPROF]", msg, flush=True)
+    esc = msg.replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D")
+    print(f"::warning title=MLXPROF::{esc[:900]}", flush=True)
 
 
 def pct(xs, p):
@@ -42,7 +46,8 @@ def install_mlx():
     log("install rc", r.returncode, (r.stdout + r.stderr)[-500:])
 
 
-def phase_raw():
+def phase_raw(model_name):
+    global MODEL; MODEL = model_name
     import mlx.core as mx
     from mlx_lm import load, stream_generate
     from mlx_lm.sample_utils import make_sampler
@@ -93,7 +98,8 @@ def phase_raw():
     return ids
 
 
-def phase_sglang(ids):
+def phase_sglang(ids, model_name):
+    global MODEL; MODEL = model_name
     os.environ["SGLANG_USE_MLX"] = "1"
     import mlx.core as mx
     import torch
@@ -219,17 +225,21 @@ def test_fifo_eviction_after_split_mlx_profile():
     except Exception:
         pass
     install_mlx()
-    ids = None
-    for name, fn in [
-        ("raw", lambda: phase_raw()),
-        ("sglang", lambda: phase_sglang(ids)),
-        ("micro", phase_micro),
-    ]:
-        try:
-            out = fn()
-            if name == "raw":
-                ids = out
-        except Exception:
-            log(f"phase {name} FAILED")
-            traceback.print_exc()
+    for model_name in MODELS:
+        log("=== MODEL", model_name)
+        ids = None
+        for name, fn in [
+            ("raw", lambda m=model_name: phase_raw(m)),
+            ("sglang", lambda m=model_name: phase_sglang(ids, m)),
+        ]:
+            try:
+                out = fn()
+                if name == "raw":
+                    ids = out
+            except Exception:
+                log(f"phase {name} {model_name} FAILED", traceback.format_exc()[-700:])
+    try:
+        phase_micro()
+    except Exception:
+        log("micro FAILED", traceback.format_exc()[-500:])
     log("done")
