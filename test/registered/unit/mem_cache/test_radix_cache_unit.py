@@ -19,11 +19,16 @@ MODEL = MODELS[0]
 PROMPT = "Explain how a radix tree cache helps LLM serving, in detail."
 
 
+_RESULTS = []
 def log(*a):
     msg = " ".join(str(x) for x in a)
     print("[MLXPROF]", msg, flush=True)
-    esc = msg.replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D")
-    print(f"::warning title=MLXPROF::{esc[:900]}", flush=True)
+    _RESULTS.append(msg)
+def emit():
+    blob = " || ".join(_RESULTS)
+    for i in range(0, min(len(blob), 7200), 900):
+        chunk = blob[i:i+900].replace("%", "%25")
+        print(f"::warning title=MLXPROF{i//900}::{chunk}", flush=True)
 
 
 def pct(xs, p):
@@ -243,3 +248,4 @@ def test_fifo_eviction_after_split_mlx_profile():
     except Exception:
         log("micro FAILED", traceback.format_exc()[-500:])
     log("done")
+    emit()
