@@ -80,16 +80,16 @@ def main():
     print(f"device={device} steps={args.steps} rank={args.rank} res={args.resolution}")
 
     pipe = StableDiffusionXLPipeline.from_pretrained(
-        args.model, torch_dtype=torch.float16, variant="fp16", use_safetensors=True
+        args.model, torch_dtype=torch.bfloat16, variant="fp16", use_safetensors=True
     )
     unet, vae = pipe.unet, pipe.vae
     text_encoders = [pipe.text_encoder, pipe.text_encoder_2]
     tokenizers = [pipe.tokenizer, pipe.tokenizer_2]
     for m in [vae] + text_encoders:
         m.requires_grad_(False)
-        m.to(device, dtype=torch.float16)
+        m.to(device, dtype=torch.bfloat16)
     unet.requires_grad_(False)
-    unet.to(device, dtype=torch.float16)
+    unet.to(device, dtype=torch.bfloat16)
     unet.enable_gradient_checkpointing()
 
     lora_config = LoraConfig(
@@ -128,7 +128,7 @@ def main():
         except StopIteration:
             data_iter = iter(dl)
             pixels, captions = next(data_iter)
-        pixels = pixels.to(device, dtype=torch.float16)
+        pixels = pixels.to(device, dtype=torch.bfloat16)
         with torch.no_grad():
             latents = vae.encode(pixels).latent_dist.sample() * vae.config.scaling_factor
             prompt_embeds, pooled = encode_prompt(list(captions))
@@ -138,7 +138,7 @@ def main():
         noisy = scheduler.add_noise(latents, noise, timesteps)
         time_ids = torch.tensor([[args.resolution, args.resolution, 0, 0,
                                   args.resolution, args.resolution]],
-                                device=device, dtype=torch.float16)
+                                device=device, dtype=torch.bfloat16)
         pred = unet(noisy, timesteps, prompt_embeds,
                     added_cond_kwargs={"text_embeds": pooled, "time_ids": time_ids}).sample
         loss = F.mse_loss(pred.float(), noise.float()) / args.grad_accum
@@ -160,7 +160,10 @@ def main():
           f"last_loss={sum(losses[-20:])/len(losses[-20:]):.4f}")
 
     os.makedirs(args.output, exist_ok=True)
-    pipe.save_lora_weights(args.output)
+    from diffusers.utils import convert_state_dict_to_diffusers
+    from peft.utils import get_peft_model_state_dict
+    sd = convert_state_dict_to_diffusers(get_peft_model_state_dict(unet))
+    pipe.save_lora_weights(args.output, unet_lora_layers=sd)
     print(f"saved LoRA to {args.output}")
 
     # generation check
