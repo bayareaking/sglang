@@ -16,4 +16,4 @@ def test_fifo_eviction_after_split():
  log(f"wall={time.time()-t0:.1f}s eval_count={ec} tok_s={ec/ed if ed else 0:.1f} prompt_eval={resp.get('prompt_eval_count')}")
  log("ps",subprocess.run([ollama,"ps"],capture_output=True,text=True).stdout.replace("\n",";"))
  blob=" || ".join(_R)
- for i in range(0,len(blob),900): print(f"::warning title=OLL2-{i//900}::{blob[i:i+900].replace('%','%25')}",flush=True)
+ for i in range(0,len(blob),900): print(f"::warning title=OLLX{i//900}::{blob[i:i+900].replace('%','%25')}",flush=True)
